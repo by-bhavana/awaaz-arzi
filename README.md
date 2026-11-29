@@ -7,6 +7,9 @@ Voice-first web app for people in India who can explain a problem aloud but cann
 ## The flow
 Pick language -> pick a letter type -> answer 3-4 spoken questions (different for each type) -> app repeats each answer back for confirmation -> formal letter is generated -> letter is read aloud -> user confirms or adds a line by voice -> share on WhatsApp or save as PDF.
 
+## Voice control
+The whole journey can be run by voice: say a language, a letter type, answers, "yes", "repeat", "back", "change language", "WhatsApp" or "PDF". Every step also has on-screen buttons and typing as a fallback. Speech recognition and read-aloud use the browser's Web Speech API, so support depends on the browser and phone (Chrome on Android works best). Languages: English, Hindi, Marathi, Tamil, Telugu.
+
 ## Translation
 User speaks in their own language and chooses the language of the letter (English, Hindi, Marathi or Tamil). They can switch the letter language after it is written. Translation uses free online services (Google Translate public endpoint, MyMemory as fallback). No API keys are stored in the code. Spoken text is sent to these services to translate it.
 

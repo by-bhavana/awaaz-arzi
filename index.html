@@ -5,8 +5,8 @@
 <style>
 :root{--bg:#fbf7f0;--ink:#1d2340;--acc:#e8851a;--ok:#1f7a4d;--mut:#5b6075;--card:#fff}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.5 "Noto Sans","Noto Sans Devanagari","Noto Sans Tamil",system-ui,sans-serif}
-#app{max-width:480px;margin:0 auto;padding:24px 18px 60px}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.5 "Noto Sans","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Telugu",system-ui,sans-serif}
+#app{max-width:480px;margin:0 auto;padding:24px 18px 170px}
 h3{font-size:18px;color:var(--mut);margin:22px 0 4px}h1{font-size:34px;margin:8px 0 0}h2{font-size:26px;line-height:1.3}
 .sub,.note{color:var(--mut)}.note{font-size:16px}
 button,.btn{display:block;width:100%;margin:10px 0;padding:16px;font:inherit;font-weight:600;border:2px solid var(--ink);border-radius:14px;background:var(--card);color:var(--ink);text-align:center;text-decoration:none}
@@ -23,9 +23,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 textarea,input{width:100%;font:inherit;font-size:18px;padding:10px;border:2px solid #cfc8b8;border-radius:10px}
 details{margin-top:14px;font-size:17px}.step{color:var(--mut);margin:0}
 #P{display:none;white-space:pre-wrap;font-size:16px;line-height:1.6}
-@media print{#app{display:none}#P{display:block}}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--ink);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+.stt{max-width:480px;margin:0 auto 6px;min-height:26px;text-align:center;font-weight:600;font-size:17px;border-radius:8px;padding:2px 8px}
+.stt.listen{background:var(--acc);color:#fff}.stt.speak{background:var(--ink);color:#fff}.stt.work{background:#e4e0d6}
+.bb{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.bb button{margin:0;padding:6px 2px;font-size:24px;line-height:1.1;border-radius:12px}.bb small{display:block;font-size:12px;font-weight:600}
+.bb #mic{background:var(--acc);border-color:var(--acc)}.bb #mic.on{animation:p 1s infinite}
+@media print{#app,#bar{display:none}#P{display:block}}
 </style></head><body>
-<div id="app"></div><div id="P"></div>
+<div id="app"></div><div id="bar"></div><div id="P"></div>
 <script>
 const T={
 hi:{c:'hi-IN',n:'हिन्दी',heard:'मैंने सुना:',yes:'सही है',no:'फिर से बोलें',noisy:'आवाज़ साफ़ नहीं आई। शांत जगह जाकर फिर बोलिए।',sure:'पक्का नहीं हूँ कि सही सुना।',pt:'कौन सी चिट्ठी लिखनी है?',ot:'चिट्ठी किस भाषा में चाहिए?',
@@ -66,48 +72,144 @@ a=>`Dear ${a.to},\n\nWarm greetings and respect. I hope you are all healthy and 
 const D=()=>new Date().toLocaleDateString('en-IN');
 const $=s=>document.querySelector(s),app=$('#app'),SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let S;
-function say(t,c,f){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=c;if(f)u.onend=f;speechSynthesis.speak(u)}catch(e){f&&f()}}
-function home(){S={lang:null,out:null,ty:null,i:0,a:{}};
-app.innerHTML=`<h1>Awaaz Arzi</h1><p class=sub>Speak. Get a letter written for you.</p><div class=langs>${Object.keys(T).map(k=>`<button onclick="pick('${k}')">${T[k].n}</button>`).join('')}</div><p class=note>Bhojpuri or Hinglish? Choose Hindi.</p>`}
-function pick(k){S.lang=k;const t=T[S.lang];
-app.innerHTML=`<h2>${t.ot}</h2><div class=langs>${Object.keys(T).map(k=>`<button onclick="setOut('${k}',1)">${T[k].n}</button>`).join('')}</div><button class=link onclick="home()">Back</button>`;say(t.ot,t.c)}
-function setOut(k,first){S.out=k;first?types():letter()}
-function types(){const t=T[S.lang],grp=(g,n)=>`<h3>${n}</h3>`+TY.filter(x=>x.g===g).map(x=>`<button onclick="pickType('${x.id}')">${x.l}<br><small>${x.h}</small></button>`).join('');
-app.innerHTML=`<h2>${t.pt}</h2>${grp('f','Formal letters / औपचारिक पत्र')}${grp('p','Personal letters / निजी पत्र')}<button class=link onclick="home()">Change language</button>`;say(t.pt,t.c)}
-function pickType(id){S.ty=TY.find(x=>x.id===id);S.i=0;S.a={};ask()}
-function ask(){const t=T[S.lang],n=S.ty.q.length,p=t.q[S.ty.q[S.i]];
-app.innerHTML=`<p class=step>${S.i+1} / ${n}</p><h2>${p}</h2><button id=mic class=mic aria-label="Speak" onclick="listen()">🎤</button><p id=live class=live></p><p id=msg class=msg></p><div id=res></div><details><summary>Type instead</summary><input id=ty><button class=sec onclick="got($('#ty').value.trim(),1)">OK</button></details>`;
-say(p,t.c)}
-function listen(){const t=T[S.lang],m=$('#msg');m.textContent='';
-if(!SR){m.textContent='Voice input needs Chrome. You can type below.';$('details').open=true;return}
-try{speechSynthesis.cancel()}catch(e){}const r=new SR();r.lang=t.c;r.interimResults=true;let fin='',conf=1,ok=0;
-$('#mic').classList.add('on');$('#live').textContent='...';
-r.onresult=e=>{let s='';for(const x of e.results){s+=x[0].transcript;if(x.isFinal){ok=1;conf=x[0].confidence}}$('#live').textContent=s;fin=s};
-r.onerror=e=>{m.textContent=e.error==='not-allowed'?'Microphone is blocked. Allow it in browser settings, or type below.':e.error==='no-speech'?'I heard nothing. Tap the mic and speak.':e.error==='network'?'Voice needs internet unless offline speech is installed on this phone. Type below instead.':t.noisy;if(e.error==='not-allowed')$('details').open=true};
-r.onend=()=>{const mc=$('#mic');if(!mc)return;mc.classList.remove('on');if(ok&&fin.trim())got(fin.trim(),conf);else if(!m.textContent)m.textContent=t.noisy};
-setTimeout(()=>{try{r.stop()}catch(e){}},15000);r.start()}
-function got(x,c){if(!x)return;const t=T[S.lang];
-$('#res').innerHTML=`<div class=card>${c<.75?`<p class=warn>${t.sure}</p>`:''}<p>${t.heard}</p><b>${esc(x)}</b><div class=row><button class=ok data-v="${esc(x)}" onclick="acc(this.dataset.v)">${t.yes}</button><button class=sec onclick="ask()">${t.no}</button></div></div>`;
-say(x,t.c)}
-function acc(v){S.a[S.ty.q[S.i++]]=v;S.i<S.ty.q.length?ask():letter()}
-let fail=0;const cache={};
+T.te={c:'te-IN',n:'తెలుగు',heard:'నేను విన్నది:',yes:'సరైనది',no:'మళ్ళీ చెప్పండి',noisy:'శబ్దం స్పష్టంగా లేదు. నిశ్శబ్దమైన చోట మళ్ళీ చెప్పండి.',sure:'సరిగ్గా విన్నానో లేదో నిశ్చయం లేదు.',pt:'ఏ ఉత్తరం రాయాలి?',ot:'ఉత్తరం ఏ భాషలో కావాలి?',
+q:{prob:'మీ సమస్య చెప్పండి.',name:'మీ పేరు ఏమిటి?',place:'ఏ బ్యాంకు లేదా కార్యాలయం?',since:'ఈ సమస్య ఎప్పటి నుండి ఉంది?',to:'ఈ ఉత్తరం ఎవరికి? వారి పేరు చెప్పండి.',msg:'మీరు ఏమి చెప్పాలనుకుంటున్నారు? చెప్పండి.',why:'సెలవుకు కారణం ఏమిటి?',dates:'ఏ తేదీలకు సెలవు కావాలి?',where:'ఇది ఎక్కడ, ఎప్పుడు జరిగింది?'}};
+Object.assign(T.en,{mic:'Speak',rep:'Repeat',bk:'Back',vo:'Voice',typ:'Type instead',ok:'Confirm',rd:'Read aloud',add:'Add a line',wa:'WhatsApp',pdf:'PDF',again:'Start over',ll:'Letter language',chk:'Please read the letter once before sending.',li:'Listening...',sp:'Speaking...',wk:'Working...',st:'Tap here to start',lg:'Language',on:'on',off:'off',fg:'Formal letters',pg:'Personal letters',oth:'Write another type of letter',
+cat:['Pension','Electricity bill','Bank','Police complaint','Ration or scholarship','Leave letter','Friend','Family'],
+cf:'Is this correct? Say yes, or say no to speak again.',gen:'Writing your letter. Please wait.',chg:'Do you want to change anything? Say change. Or say confirm to continue.',ad:'Say the line you want to add.',sh:'Your letter is ready. Say WhatsApp to share, or say PDF to download.',nv:'This phone has no voice for this language. Please read the letter on screen.',ep:'Microphone is blocked. Allow the microphone in browser settings, or use the buttons.',e0:'I heard nothing. Tap the mic and speak.',ne:'Voice needs internet on most phones. Use the buttons or type instead.',us:'This browser cannot recognise voice. Please use the buttons and typing.',un:'I did not understand. Please say it again, or tap a button.',bl:'Your browser blocked this. Please tap the button on screen.',fb:''});
+Object.assign(T.hi,{mic:'बोलिए',rep:'दोहराएँ',bk:'वापस',vo:'आवाज़',typ:'टाइप करें',ok:'पक्का करें',rd:'पढ़कर सुनाएँ',add:'एक लाइन जोड़ें',wa:'व्हाट्सएप',pdf:'पीडीएफ़',again:'फिर से शुरू',ll:'चिट्ठी की भाषा',chk:'भेजने से पहले चिट्ठी एक बार पढ़ लें।',li:'सुन रहा हूँ...',sp:'बोल रहा हूँ...',wk:'काम कर रहा हूँ...',st:'शुरू करने के लिए दबाएँ',lg:'भाषा',on:'चालू',off:'बंद',fg:'औपचारिक पत्र',pg:'निजी पत्र',oth:'दूसरी चिट्ठी लिखें',
+cat:['पेंशन','बिजली बिल','बैंक','पुलिस शिकायत','राशन या छात्रवृत्ति','छुट्टी का पत्र','दोस्त','परिवार'],
+cf:'क्या यह सही है? हाँ बोलिए, या ना बोलकर फिर से बताइए।',gen:'आपकी चिट्ठी लिख रहा हूँ। कृपया रुकिए।',chg:'क्या कुछ बदलना है? बदलो बोलिए, या आगे बढ़ने के लिए पक्का बोलिए।',ad:'जो लाइन जोड़नी है, वह बोलिए।',sh:'आपकी चिट्ठी तैयार है। शेयर के लिए व्हाट्सएप बोलिए, या डाउनलोड के लिए पीडीएफ़ बोलिए।',nv:'इस फ़ोन में इस भाषा की आवाज़ नहीं है। कृपया चिट्ठी स्क्रीन पर पढ़ें।',ep:'माइक बंद है। ब्राउज़र सेटिंग में माइक की अनुमति दें, या बटन इस्तेमाल करें।',e0:'कुछ सुनाई नहीं दिया। माइक दबाकर बोलिए।',ne:'ज़्यादातर फ़ोन में आवाज़ के लिए इंटरनेट चाहिए। बटन या टाइपिंग इस्तेमाल करें।',us:'यह ब्राउज़र आवाज़ नहीं समझ सकता। कृपया बटन और टाइपिंग इस्तेमाल करें।',un:'समझ नहीं आया। फिर से बोलिए, या बटन दबाइए।',bl:'ब्राउज़र ने रोक दिया। कृपया स्क्रीन का बटन दबाएँ।',fb:''});
+Object.assign(T.mr,{mic:'बोला',rep:'पुन्हा',bk:'मागे',vo:'आवाज',typ:'टाइप करा',ok:'पक्के करा',rd:'वाचून दाखवा',add:'एक ओळ जोडा',wa:'व्हॉट्सॲप',pdf:'पीडीएफ',again:'पुन्हा सुरू',ll:'पत्राची भाषा',chk:'पाठवण्यापूर्वी पत्र एकदा वाचा.',li:'ऐकत आहे...',sp:'बोलत आहे...',wk:'काम सुरू आहे...',st:'सुरू करण्यासाठी दाबा',lg:'भाषा',on:'चालू',off:'बंद',fg:'औपचारिक पत्रे',pg:'वैयक्तिक पत्रे',oth:'दुसरे पत्र लिहा',
+cat:['पेन्शन','वीज बिल','बँक','पोलीस तक्रार','रेशन किंवा शिष्यवृत्ती','रजेचे पत्र','मित्र','कुटुंब'],
+cf:'हे बरोबर आहे का? हो म्हणा, किंवा नाही म्हणून पुन्हा सांगा.',gen:'तुमचे पत्र लिहीत आहे. कृपया थांबा.',chg:'काही बदलायचे आहे का? बदला म्हणा, किंवा पुढे जाण्यासाठी पक्के म्हणा.',ad:'जोडायची ओळ बोला.',sh:'तुमचे पत्र तयार आहे. शेअर करण्यासाठी व्हॉट्सॲप म्हणा, किंवा डाउनलोडसाठी पीडीएफ म्हणा.',nv:'या फोनमध्ये या भाषेचा आवाज नाही. कृपया पत्र स्क्रीनवर वाचा.',ep:'माइक बंद आहे. ब्राउझर सेटिंगमध्ये माइकची परवानगी द्या, किंवा बटणे वापरा.',e0:'काही ऐकू आले नाही. माइक दाबून बोला.',ne:'बहुतेक फोनमध्ये आवाजासाठी इंटरनेट लागते. बटणे किंवा टायपिंग वापरा.',us:'हा ब्राउझर आवाज ओळखू शकत नाही. कृपया बटणे आणि टायपिंग वापरा.',un:'समजले नाही. पुन्हा बोला, किंवा बटण दाबा.',bl:'ब्राउझरने थांबवले. कृपया स्क्रीनवरील बटण दाबा.',fb:'या भाषेचा आवाज नाही, हिंदी आवाज वापरत आहे.'});
+Object.assign(T.ta,{mic:'பேசுங்கள்',rep:'மீண்டும்',bk:'பின்',vo:'குரல்',typ:'தட்டச்சு செய்',ok:'உறுதி',rd:'படித்துக் காட்டு',add:'ஒரு வரி சேர்',wa:'வாட்ஸ்அப்',pdf:'பிடிஎஃப்',again:'மீண்டும் தொடங்கு',ll:'கடிதத்தின் மொழி',chk:'அனுப்பும் முன் கடிதத்தை ஒருமுறை படியுங்கள்.',li:'கேட்கிறேன்...',sp:'பேசுகிறேன்...',wk:'வேலை நடக்கிறது...',st:'தொடங்க அழுத்துங்கள்',lg:'மொழி',on:'ஆன்',off:'ஆஃப்',fg:'முறையான கடிதங்கள்',pg:'தனிப்பட்ட கடிதங்கள்',oth:'வேறு கடிதம் எழுது',
+cat:['ஓய்வூதியம்','மின் கட்டணம்','வங்கி','காவல் புகார்','ரேஷன் அல்லது உதவித்தொகை','விடுப்பு கடிதம்','நண்பர்','குடும்பம்'],
+cf:'இது சரியா? ஆம் என்று சொல்லுங்கள், அல்லது இல்லை என்று சொல்லி மீண்டும் கூறுங்கள்.',gen:'உங்கள் கடிதத்தை எழுதுகிறேன். காத்திருங்கள்.',chg:'ஏதாவது மாற்ற வேண்டுமா? மாற்று என்று சொல்லுங்கள், தொடர உறுதி என்று சொல்லுங்கள்.',ad:'சேர்க்க வேண்டிய வரியைச் சொல்லுங்கள்.',sh:'உங்கள் கடிதம் தயார். பகிர வாட்ஸ்அப் என்றும், பதிவிறக்க பிடிஎஃப் என்றும் சொல்லுங்கள்.',nv:'இந்த தொலைபேசியில் இந்த மொழிக்கான குரல் இல்லை. கடிதத்தைத் திரையில் படியுங்கள்.',ep:'மைக் தடுக்கப்பட்டுள்ளது. உலாவி அமைப்பில் அனுமதி தாருங்கள், அல்லது பொத்தான்களைப் பயன்படுத்துங்கள்.',e0:'எதுவும் கேட்கவில்லை. மைக்கை அழுத்திப் பேசுங்கள்.',ne:'பெரும்பாலான தொலைபேசிகளில் குரலுக்கு இணையம் தேவை. பொத்தான்கள் அல்லது தட்டச்சைப் பயன்படுத்துங்கள்.',us:'இந்த உலாவி குரலைப் புரிந்துகொள்ளாது. பொத்தான்கள் மற்றும் தட்டச்சைப் பயன்படுத்துங்கள்.',un:'புரியவில்லை. மீண்டும் சொல்லுங்கள், அல்லது பொத்தானை அழுத்துங்கள்.',bl:'உலாவி தடுத்துவிட்டது. திரையில் உள்ள பொத்தானை அழுத்துங்கள்.',fb:''});
+Object.assign(T.te,{mic:'మాట్లాడండి',rep:'మళ్ళీ',bk:'వెనుకకు',vo:'వాయిస్',typ:'టైప్ చేయండి',ok:'నిర్ధారించు',rd:'చదివి వినిపించు',add:'ఒక లైన్ జోడించు',wa:'వాట్సాప్',pdf:'పీడీఎఫ్',again:'మళ్ళీ మొదలు',ll:'ఉత్తరం భాష',chk:'పంపే ముందు ఉత్తరాన్ని ఒకసారి చదవండి.',li:'వింటున్నాను...',sp:'మాట్లాడుతున్నాను...',wk:'పని జరుగుతోంది...',st:'ప్రారంభించడానికి నొక్కండి',lg:'భాష',on:'ఆన్',off:'ఆఫ్',fg:'అధికారిక ఉత్తరాలు',pg:'వ్యక్తిగత ఉత్తరాలు',oth:'మరో ఉత్తరం రాయండి',
+cat:['పెన్షన్','కరెంటు బిల్లు','బ్యాంకు','పోలీస్ ఫిర్యాదు','రేషన్ లేదా ఉపకార వేతనం','సెలవు ఉత్తరం','స్నేహితుడు','కుటుంబం'],
+cf:'ఇది సరైనదేనా? అవును అని చెప్పండి, లేదా కాదు అని చెప్పి మళ్ళీ చెప్పండి.',gen:'మీ ఉత్తరం రాస్తున్నాను. దయచేసి వేచి ఉండండి.',chg:'ఏమైనా మార్చాలా? మార్చు అని చెప్పండి, కొనసాగడానికి నిర్ధారించు అని చెప్పండి.',ad:'చేర్చాల్సిన లైన్ చెప్పండి.',sh:'మీ ఉత్తరం సిద్ధంగా ఉంది. షేర్ చేయడానికి వాట్సాప్ అని, డౌన్‌లోడ్ కోసం పీడీఎఫ్ అని చెప్పండి.',nv:'ఈ ఫోన్‌లో ఈ భాషకు వాయిస్ లేదు. దయచేసి ఉత్తరాన్ని స్క్రీన్ మీద చదవండి.',ep:'మైక్ నిరోధించబడింది. బ్రౌజర్ సెట్టింగ్స్‌లో అనుమతి ఇవ్వండి, లేదా బటన్లు వాడండి.',e0:'ఏమీ వినిపించలేదు. మైక్ నొక్కి మాట్లాడండి.',ne:'చాలా ఫోన్లలో వాయిస్‌కు ఇంటర్నెట్ కావాలి. బటన్లు లేదా టైపింగ్ వాడండి.',us:'ఈ బ్రౌజర్ వాయిస్‌ను గుర్తించలేదు. బటన్లు, టైపింగ్ వాడండి.',un:'అర్థం కాలేదు. మళ్ళీ చెప్పండి, లేదా బటన్ నొక్కండి.',bl:'బ్రౌజర్ అడ్డుకుంది. దయచేసి స్క్రీన్ మీది బటన్ నొక్కండి.',fb:''});
+/* Telugu letter templates (index 2) */
+B.pension[2]=a=>`గౌరవనీయులైన మండల అభివృద్ధి అధికారి గారికి,\n${a.place}\n\nవిషయం: పెన్షన్ పునరుద్ధరించమని విన్నపం\n\nఅయ్యా/అమ్మా,\n\nనా పేరు ${a.name}. నాకు ${a.since} నుండి పెన్షన్ రావడం లేదు. ${a.prob}\n\nనా జీవనం ఈ పెన్షన్ మీదే ఆధారపడి ఉంది. దయచేసి విషయాన్ని పరిశీలించి త్వరగా పెన్షన్ ఇప్పించగలరని కోరుతున్నాను.\n\nమీ విశ్వాసపాత్రులు,\n${a.name}\nతేదీ: ${D()}`;
+B.bill[2]=a=>`గౌరవనీయులైన కార్యనిర్వాహక ఇంజనీర్ గారికి, విద్యుత్ శాఖ,\n${a.place}\n\nవిషయం: తప్పు కరెంటు బిల్లును సరిచేయమని విన్నపం\n\nఅయ్యా/అమ్మా,\n\nనేను ${a.name}, మీ శాఖ వినియోగదారుని. ${a.since} నుండి నాకు తప్పుగా బిల్లు వస్తోంది. ${a.prob}\n\nదయచేసి బిల్లును పరిశీలించి సరైన బిల్లు ఇవ్వండి. విచారణ పూర్తయ్యే వరకు నా కనెక్షన్ తొలగించవద్దని కోరుతున్నాను.\n\nధన్యవాదాలతో,\n${a.name}\nతేదీ: ${D()}`;
+B.bank[2]=a=>`గౌరవనీయులైన బ్రాంచ్ మేనేజర్ గారికి,\n${a.place}\n\nవిషయం: బ్యాంకు ఖాతాకు సంబంధించిన ఫిర్యాదు\n\nఅయ్యా/అమ్మా,\n\nనేను ${a.name}, మీ శాఖలో ఖాతాదారుని. ${a.since} నుండి నాకు ఈ సమస్య ఉంది: ${a.prob}\n\nదయచేసి విచారించి తప్పును సరిచేసి, నాకు రాతపూర్వక సమాధానం ఇవ్వగలరు.\n\nమీ విశ్వాసపాత్రులు,\n${a.name}\nతేదీ: ${D()}`;
+B.police[2]=a=>`గౌరవనీయులైన స్టేషన్ హౌస్ ఆఫీసర్ గారికి,\nస్థానిక పోలీస్ స్టేషన్\n\nవిషయం: ఫిర్యాదు నమోదు చేయమని విన్నపం\n\nఅయ్యా,\n\nనా పేరు ${a.name}. ఈ సంఘటన గురించి మీకు తెలియజేయాలనుకుంటున్నాను: ${a.prob}\n\nసంఘటన జరిగిన స్థలం, సమయం: ${a.where}\n\nదయచేసి నా ఫిర్యాదును నమోదు చేసి, తగిన చట్టపరమైన చర్య తీసుకుని, రసీదు ఇవ్వగలరు.\n\nఫిర్యాదుదారు,\n${a.name}\nతేదీ: ${D()}`;
+B.scheme[2]=a=>`గౌరవనీయులైన సంబంధిత అధికారి గారికి,\n${a.place}\n\nవిషయం: దరఖాస్తు\n\nఅయ్యా/అమ్మా,\n\nనా పేరు ${a.name}. నాకు ఇది కావాలి: ${a.prob}\n\nకావలసిన అన్ని పత్రాలు ఇవ్వడానికి సిద్ధంగా ఉన్నాను. దయచేసి ప్రక్రియ తెలిపి నా దరఖాస్తును స్వీకరించగలరు.\n\nమీ విశ్వాసపాత్రులు,\n${a.name}\nతేదీ: ${D()}`;
+B.leave[2]=a=>`గౌరవనీయులైన ప్రధానోపాధ్యాయులు / మేనేజర్ గారికి,\n\nవిషయం: సెలవు కోసం దరఖాస్తు\n\nఅయ్యా/అమ్మా,\n\nవినయపూర్వకంగా తెలియజేయునది ఏమనగా, ${a.why} కారణంగా నాకు ${a.dates} వరకు సెలవు అవసరం. దయచేసి నా సెలవును మంజూరు చేయగలరు.\n\nమీ విధేయుడు/విధేయురాలు,\n${a.name}\nతేదీ: ${D()}`;
+B.friend[2]=a=>`ప్రియమైన ${a.to},\n\nహాయ్! ఎలా ఉన్నావు? అంతా బాగుందని ఆశిస్తున్నాను.\n\n${a.msg}\n\nత్వరలో కలుద్దాం. వీలైనప్పుడు జవాబు రాయి.\n\nజాగ్రత్త,\nనీ స్నేహితుడు,\n${a.name}\n${D()}`;
+B.family[2]=a=>`పూజ్యులైన ${a.to} గారికి,\n\nసాదర నమస్కారాలు.\n\nమీరందరూ ఆరోగ్యంగా, సంతోషంగా ఉన్నారని ఆశిస్తున్నాను. ఇక్కడ అందరం బాగున్నాం.\n\n${a.msg}\n\nమీ ఆరోగ్యం జాగ్రత్తగా చూసుకోండి. అందరికీ నా నమస్కారాలు, ప్రేమ తెలియజేయండి.\n\nమీ ప్రేమతో,\n${a.name}\n${D()}`;
+/* ===== voice commands (all five languages) ===== */
+const KW={start:['start','begin','शुरू','सुरू','தொடங்கு','ஆரம்பி','ప్రారంభించు','మొదలు'],
+back:['back','go back','वापस','पीछे','मागे','பின்','திரும்பு','వెనుకకు','వెనక్కి'],
+next:['next','आगे','पुढे','அடுத்து','తరువాత'],
+rep:['repeat','again','दोहराओ','दोहराएं','फिर से','पुन्हा','மீண்டும்','మళ్ళీ'],
+lang:['language','change language','भाषा','மொழி','భాష'],
+ok:['confirm','yes','ok','okay','correct','right','haan','हाँ','हां','सही','ठीक','पक्का','बरोबर','हो','ஆம்','சரி','உறுதி','అవును','సరే','నిర్ధారించు'],
+no:['no','nahi','नहीं','नही','नाही','இல்லை','కాదు'],
+edit:['change','edit','बदलो','बदला','மாற்று','మార్చు'],
+gen:['generate','generate letter','बनाओ','लिखो','तयार','உருவாக்கு','తయారు'],
+wa:['whatsapp','व्हाट्सएप','व्हॉट्सॲप','वाट्सएप','வாட்ஸ்அப்','వాట్సాప్'],
+pdf:['pdf','download','पीडीएफ','डाउनलोड','பிடிஎஃப்','பதிவிறக்கம்','పీడీఎఫ్','డౌన్‌లోడ్']};
+const KC={pension:['pension','पेंशन','पेन्शन','ஓய்வூதியம்','పెన్షన్'],bill:['bill','electricity','बिल','बिजली','वीज','மின்','బిల్లు','కరెంట్','కరెంటు'],bank:['bank','बैंक','बँक','வங்கி','బ్యాంక్','బ్యాంకు'],police:['police','पुलिस','पोलीस','காவல்','போலீஸ்','పోలీస్'],scheme:['ration','scholarship','राशन','रेशन','छात्रवृत्ति','शिष्यवृत्ती','ரேஷன்','உதவித்தொகை','రేషన్','ఉపకార'],leave:['leave','छुट्टी','रजा','रजेचे','விடுப்பு','సెలవు'],friend:['friend','दोस्त','मित्र','நண்பர்','స్నేహితుడు','మిత్రుడు'],family:['family','परिवार','कुटुंब','குடும்பம்','కుటుంబం','elders']};
+const LN={en:['english','इंग्लिश','अंग्रेजी','अंग्रेज़ी','इंग्रजी','ஆங்கிலம்','ఇంగ్లీష్','ఆంగ్లం'],hi:['hindi','हिंदी','हिन्दी','ஹிந்தி','హిందీ'],mr:['marathi','मराठी','மராத்தி','మరాఠీ'],ta:['tamil','तमिल','तमिळ','தமிழ்','తమిళం'],te:['telugu','तेलुगु','तेलुगू','தெலுங்கு','తెలుగు']};
+const has=(t,l)=>{const w=t.split(/\s+/);return l.some(k=>/[^\x00-\x7f]|\s/.test(k)?t.includes(k):w.includes(k))};
+/* ===== state ===== */
+let S={lang:null,out:null,ty:null,i:0,a:{},noMic:0,tries:0,step:'lang'},fail=0,sayTok=0,voiceOn=true,rec=null,rt=0,curSt='',V=[];
+const cache={},TT=()=>T[S.lang||'en'];
+function setSt(k){curSt=k;const t=TT(),e=$('#st');if(e){e.className='stt '+k;e.textContent=k==='listen'?t.li:k==='speak'?t.sp:k==='work'?t.wk:''}document.querySelectorAll('.mic,#mic').forEach(b=>b.classList.toggle('on',k==='listen'))}
+function note(m){const e=$('#nt');if(e)e.textContent=m||''}
+function live(s){const e=$('#live');if(e)e.textContent=s}
+function bar(){const t=TT();$('#bar').innerHTML=`<div id=st class=stt></div><div class=bb><button id=mic onclick="micBtn()" aria-label="${t.mic}">🎤<small>${t.mic}</small></button><button onclick="repeat()" aria-label="${t.rep}">🔁<small>${t.rep}</small></button><button onclick="back()" aria-label="${t.bk}">⬅<small>${t.bk}</small></button><button onclick="togV()" aria-label="${t.vo}">${voiceOn?'🔊':'🔇'}<small>${t.vo} ${voiceOn?t.on:t.off}</small></button><button onclick="langStep()" aria-label="${t.lg}">🌐<small>${t.lg}</small></button></div>`;setSt(curSt)}
+function render(h){stopRec();sayTok++;try{speechSynthesis.cancel()}catch(e){}S.tries=0;app.innerHTML=`<div id=nt class=warn role=status aria-live=polite></div>`+h;bar();window.scrollTo(0,0)}
+/* ===== text to speech with voice selection ===== */
+function loadV(){try{V=speechSynthesis.getVoices()||[]}catch(e){V=[]}}
+try{loadV();speechSynthesis.addEventListener('voiceschanged',loadV)}catch(e){}
+const nl=l=>l.replace('_','-').toLowerCase();
+function findV(loc){const n=nl(loc),p=n.split('-')[0];return V.find(v=>nl(v.lang)===n)||V.find(v=>nl(v.lang).split('-')[0]===p)||null}
+function chunk(t){const o=[];for(const l of t.split(/\n+/))for(const s of(l.match(/[^.।!?]+[.।!?]?/g)||[])){let x=s.trim();while(x.length>180){let i=x.lastIndexOf(' ',180);if(i<50)i=180;o.push(x.slice(0,i));x=x.slice(i).trim()}if(x)o.push(x)}return o}
+function say(text,loc,done,quiet){const t=TT(),my=++sayTok,fin=()=>{if(my!==sayTok)return;setSt('');done&&done()};
+if(!voiceOn||!('speechSynthesis' in window)||!text){fin();return}
+let v=findV(loc),lc=loc;
+if(!v&&V.length&&loc!=='en-IN'){if(loc==='mr-IN'&&(v=findV('hi-IN'))){lc='hi-IN';if(!quiet)note(t.fb)}else{if(!quiet)note(t.nv);fin();return}}
+const ch=chunk(text);let k=0;try{speechSynthesis.cancel()}catch(e){}setSt('speak');
+const next=()=>{if(my!==sayTok)return;if(k>=ch.length){fin();return}const u=new SpeechSynthesisUtterance(ch[k++]);u.lang=v?v.lang:lc;if(v)u.voice=v;u.rate=.9;u.onend=next;u.onerror=()=>{if(my===sayTok){setSt('');done&&done()}};try{speechSynthesis.speak(u)}catch(e){fin()}};
+setTimeout(next,80)}
+function sayQ(seq,done,i=0){if(i>=seq.length){done&&done();return}say(seq[i][0],seq[i][1],()=>sayQ(seq,done,i+1),1)}
+/* ===== speech recognition (one session at a time) ===== */
+function stopRec(){clearTimeout(rt);if(rec){const r=rec;rec=null;r.onend=r.onerror=r.onresult=r.onstart=null;try{r.abort()}catch(e){}}setSt('')}
+function hear(loc,cb){stopRec();const t=TT();if(!SR){note(t.us);return}
+sayTok++;try{speechSynthesis.cancel()}catch(e){}
+const r=new SR();rec=r;r.lang=loc;r.interimResults=true;r.maxAlternatives=3;let fin='',conf=1,ok=0,err='';
+r.onstart=()=>setSt('listen');
+r.onresult=e=>{let s='';for(const x of e.results){s+=x[0].transcript;if(x.isFinal){ok=1;conf=x[0].confidence}}live(s);fin=s};
+r.onerror=e=>{err=e.error};
+r.onend=()=>{if(rec!==r)return;rec=null;clearTimeout(rt);setSt('');if(ok&&fin.trim())return cb(fin.trim(),conf);failRec(err,()=>hear(loc,cb))};
+rt=setTimeout(()=>{try{r.stop()}catch(e){}},12000);
+try{r.start()}catch(e){rec=null;note(t.us)}}
+function failRec(err,retry){const t=TT();
+if(err==='not-allowed'||err==='service-not-allowed'||err==='audio-capture'){S.noMic=1;note(t.ep);say(t.ep,t.c);return}
+if(err==='language-not-supported'){S.noMic=1;note(t.us);return}
+if(err==='network'){S.noMic=1;note(t.ne);say(t.ne,t.c);return}
+if(S.tries++<2){note(t.e0);say(t.e0,t.c,()=>voiceOn&&retry())}else note(t.e0)}
+function menu(loc,cb){S.hr=()=>hear(loc,(x,c)=>cb(x.toLowerCase(),c));if(voiceOn&&!S.noMic)setTimeout(()=>S.hr&&S.hr(),350)}
+function un(){const t=TT();say(t.un,t.c,()=>{if(voiceOn&&!S.noMic&&S.tries++<2&&S.hr)S.hr()})}
+function nav(x){if(has(x,KW.lang)){langStep();return 1}if(has(x,KW.back)){back();return 1}if(has(x,KW.rep)){repeat();return 1}return 0}
+const pickBy=x=>Object.keys(LN).find(k=>has(x,LN[k]));
+/* ===== buttons in the bottom bar ===== */
+function micBtn(){if(rec){stopRec();return}S.noMic=0;S.tries=0;S.hr&&S.hr()}
+function repeat(){stopRec();S.rp&&S.rp()}
+function togV(){voiceOn=!voiceOn;if(!voiceOn){sayTok++;try{speechSynthesis.cancel()}catch(e){}stopRec()}bar();if(voiceOn)repeat()}
+function back(){stopRec();const s=S.step;if(s==='chk')qStep();else if(s==='q'){if(S.i>0){S.i--;qStep()}else typeStep()}else if(s==='type')outStep();else if(s==='out')langStep();else if(s==='letter'||s==='share'||s==='add')typeStep();else langStep()}
+/* ===== steps ===== */
+function langStep(){S.step='lang';const t=T.en;
+render(`<h1>Awaaz Arzi</h1><p class=sub>Speak. Get a letter written for you.</p><button class="ok" onclick="guide()">🎤 ${t.st}</button><div class=langs>${Object.keys(T).map(k=>`<button onclick="pick('${k}')">${T[k].n}</button>`).join('')}</div><p class=note>Bhojpuri or Hinglish? Choose Hindi.</p>`);
+S.rp=guide;S.hr=()=>hear('en-IN',onLang)}
+function guide(){render(app.innerHTML.replace(/^<div id=nt[^>]*><\/div>/,''));S.step='lang';S.hr=()=>hear('en-IN',onLang);S.rp=guide;
+sayQ([['Welcome to Awaaz Arzi. Please say your language.','en-IN']].concat(Object.keys(T).map(k=>[T[k].n,T[k].c])),()=>{if(voiceOn&&!S.noMic)S.hr()})}
+function onLang(x){x=x.toLowerCase();const k=pickBy(x);k?pick(k):un()}
+function pick(k){S.lang=k;outStep()}
+function outStep(){S.step='out';const t=T[S.lang];
+render(`<h2>${t.ot}</h2><div class=langs>${Object.keys(T).map(k=>`<button onclick="setOut('${k}',1)">${T[k].n}</button>`).join('')}</div>`);
+S.rp=outStep;say(t.ot,t.c,()=>menu(t.c,x=>{const k=pickBy(x);k?setOut(k,1):nav(x)||un()}))}
+function setOut(k,first){S.out=k;first?typeStep():letter()}
+function typeStep(){S.step='type';const t=T[S.lang],g=(f,h)=>`<h3>${h}</h3>`+TY.map((x,i)=>x.g===f?`<button onclick="pickType('${x.id}')">${t.cat[i]}<br><small>${x.l}</small></button>`:'').join('');
+render(`<h2>${t.pt}</h2>${g('f',t.fg)}${g('p',t.pg)}`);
+S.rp=typeStep;say(t.pt+' '+t.cat.join(', '),t.c,()=>menu(t.c,x=>{const y=TY.find((z,i)=>has(x,KC[z.id].concat(Object.keys(T).map(k=>T[k].cat[i].toLowerCase()))));y?pickType(y.id):nav(x)||un()}))}
+function pickType(id){S.ty=TY.find(x=>x.id===id);S.i=0;S.a={};qStep()}
+function qStep(){S.step='q';const t=T[S.lang],p=t.q[S.ty.q[S.i]];
+render(`<p class=step>${S.i+1} / ${S.ty.q.length}</p><h2>${p}</h2><button id=bigmic class=mic aria-label="${t.mic}" onclick="micBtn()">🎤</button><p id=live class=live></p><div id=res></div><details><summary>${t.typ}</summary><input id=ty><button class=sec onclick="typed()">OK</button></details>`);
+const onAns=(x,c)=>{const y=x.toLowerCase();if(y.split(/\s+/).length<=3&&(has(y,KW.lang)||has(y,KW.back)||has(y,KW.rep))){nav(y);return}chkStep(x,c)};
+S.rp=qStep;S.hr=()=>hear(t.c,onAns);say(p,t.c,()=>{if(voiceOn&&!S.noMic)setTimeout(()=>S.hr(),350)})}
+function typed(){const v=$('#ty').value.trim();if(v)chkStep(v,1)}
+function chkStep(x,c){S.step='chk';const t=T[S.lang];
+render(`<p class=step>${S.i+1} / ${S.ty.q.length}</p><div class=card>${c<.75?`<p class=warn>${t.sure}</p>`:''}<p>${t.heard}</p><b>${esc(x)}</b><div class=row><button class=ok onclick="acc()">${t.yes}</button><button class=sec onclick="qStep()">${t.no}</button></div></div>`);
+S.pend=x;S.rp=()=>chkStep(x,c);
+say(t.heard+' '+x+'. '+t.cf,t.c,()=>menu(t.c,y=>{if(has(y,KW.no))qStep();else if(has(y,KW.ok)||has(y,KW.next))acc();else if(has(y,KW.gen)&&S.ty.q.every(k=>S.a[k]))letter();else nav(y)||un()}))}
+function acc(){S.a[S.ty.q[S.i++]]=S.pend;S.i<S.ty.q.length?qStep():letter()}
+/* ===== translation (free public services, needs internet) ===== */
 async function g1(t,f,o){const r=await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${f}&tl=${o}&dt=t&q=${encodeURIComponent(t)}`);const d=await r.json();return d[0].map(x=>x[0]).join('')}
 async function m1(t,f,o){const r=await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(t)}&langpair=${f}|${o}`);const d=await r.json();if(d.responseStatus!=200)throw 0;return d.responseData.translatedText}
 async function tr(t,f,o){if(!t.trim()||f===o)return t;const k=f+o+t;if(cache[k])return cache[k];let x;try{x=await g1(t,f,o)}catch(e){try{x=await m1(t,f,o)}catch(e2){fail=1;return t}}return cache[k]=x}
 const trAll=(t,f,o)=>Promise.all(t.split('\n').map(l=>tr(l,f,o))).then(a=>a.join('\n'));
-async function letter(){fail=0;app.innerHTML='<h2>Writing your letter...</h2><p class=sub>Translating if needed.</p>';
-const tp=S.out==='en'?'en':'hi',a={};
+async function letter(){S.step='letter';fail=0;const t=T[S.lang];render(`<h2>${t.gen}</h2>`);setSt('work');say(t.gen,t.c);
+const tp=S.out==='en'?'en':S.out==='te'?'te':'hi',a={};
 await Promise.all(Object.keys(S.a).map(async k=>a[k]=await tr(S.a[k],S.lang,tp)));
-let txt=B[S.ty.id][tp==='en'?1:0](a);
+let txt=B[S.ty.id][{hi:0,en:1,te:2}[tp]](a);
 if(S.out==='mr'||S.out==='ta')txt=await trAll(txt,'hi',S.out);
 show(txt)}
-function show(txt){
-app.innerHTML=`<h2>Your letter</h2>${fail?'<p class=warn>No internet, so your words are kept as you spoke them. When internet returns, tap a language above to translate.</p>':''}<p class=note>Letter language:</p><div class="langs sm">${Object.keys(T).map(k=>`<button class="${k===S.out?'cur':''}" onclick="setOut('${k}')">${T[k].n}</button>`).join('')}</div><textarea id=L rows=16>${esc(txt)}</textarea><p class=note>Please read the translation once before sending.</p><div class=row><button class=sec onclick="readIt()">🔊 Read aloud</button><button class=sec onclick="addv()">🎤 Add a line</button></div><button class=ok onclick="fin()">Looks correct</button><div id=out></div><button class=link onclick="types()">Write another type of letter</button><button class=link onclick="home()">Start over</button>`;readIt()}
-function readIt(){say($('#L').value,T[S.out].c)}
-function addv(){if(!SR)return alert('Voice input needs Chrome. Type in the box instead.');const r=new SR();r.lang=T[S.lang].c;r.onresult=async e=>{$('#L').value+='\n'+await tr(e.results[0][0].transcript,S.lang,S.out)};r.onerror=()=>alert(T[S.lang].noisy);r.start()}
-function fin(){const v=encodeURIComponent($('#L').value);$('#out').innerHTML=`<a class="btn wa" href="https://wa.me/?text=${v}" target="_blank" rel="noopener">Share on WhatsApp</a><button class=sec onclick="pr()">Download PDF</button>`}
+function show(txt){S.step='letter';const t=T[S.lang];
+render(`<h2>${t.ll}</h2>${fail?`<p class=warn>${t.ne}</p>`:''}<div class="langs sm">${Object.keys(T).map(k=>`<button class="${k===S.out?'cur':''}" onclick="setOut('${k}')">${T[k].n}</button>`).join('')}</div><textarea id=L rows=16>${esc(txt)}</textarea><p class=note>${t.chk}</p><div class=row><button class=sec onclick="readOut()">🔊 ${t.rd}</button><button class=sec onclick="addStep()">🎤 ${t.add}</button></div><button class=ok onclick="shareStep()">${t.ok}</button><div class=row><a class="btn wa" href="#" onclick="doWA();return false">${t.wa}</a><button class=sec onclick="pr()">${t.pdf}</button></div><button class=link onclick="typeStep()">${t.oth}</button><button class=link onclick="langStep()">${t.again}</button>`);
+S.rp=()=>show($('#L').value);
+readOut(()=>say(t.chg,t.c,()=>menu(t.c,onChg)))}
+function readOut(next){say($('#L').value,T[S.out].c,next)}
+function onChg(x){if(has(x,KW.wa))doWA();else if(has(x,KW.pdf))pr();else if(has(x,KW.edit))addStep();else if(has(x,KW.gen))letter();else if(has(x,KW.ok)||has(x,KW.no)||has(x,KW.next))shareStep();else nav(x)||un()}
+function addStep(){S.step='add';const t=T[S.lang];S.rp=addStep;
+S.hr=()=>hear(t.c,async x=>{$('#L').value+='\n'+await tr(x,S.lang,S.out);say(t.chg,t.c,()=>menu(t.c,onChg))});
+say(t.ad,t.c,()=>{if(voiceOn&&!S.noMic)setTimeout(()=>S.hr(),350)})}
+function shareStep(){S.step='share';const t=T[S.lang];S.rp=shareStep;
+say(t.sh,t.c,()=>menu(t.c,x=>{if(has(x,KW.wa))doWA();else if(has(x,KW.pdf))pr();else if(has(x,KW.edit))addStep();else nav(x)||un()}))}
+function doWA(){const w=window.open('https://wa.me/?text='+encodeURIComponent($('#L').value),'_blank');if(!w)note(TT().bl)}
 function pr(){$('#P').textContent=$('#L').value;print()}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-home();
+langStep();
 </script></body></html>
