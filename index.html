@@ -99,20 +99,43 @@ B.leave[2]=a=>`గౌరవనీయులైన ప్రధానోపాధ�
 B.friend[2]=a=>`ప్రియమైన ${a.to},\n\nహాయ్! ఎలా ఉన్నావు? అంతా బాగుందని ఆశిస్తున్నాను.\n\n${a.msg}\n\nత్వరలో కలుద్దాం. వీలైనప్పుడు జవాబు రాయి.\n\nజాగ్రత్త,\nనీ స్నేహితుడు,\n${a.name}\n${D()}`;
 B.family[2]=a=>`పూజ్యులైన ${a.to} గారికి,\n\nసాదర నమస్కారాలు.\n\nమీరందరూ ఆరోగ్యంగా, సంతోషంగా ఉన్నారని ఆశిస్తున్నాను. ఇక్కడ అందరం బాగున్నాం.\n\n${a.msg}\n\nమీ ఆరోగ్యం జాగ్రత్తగా చూసుకోండి. అందరికీ నా నమస్కారాలు, ప్రేమ తెలియజేయండి.\n\nమీ ప్రేమతో,\n${a.name}\n${D()}`;
 /* ===== voice commands (all five languages) ===== */
-const KW={start:['start','begin','शुरू','सुरू','தொடங்கு','ஆரம்பி','ప్రారంభించు','మొదలు'],
-back:['back','go back','वापस','पीछे','मागे','பின்','திரும்பு','వెనుకకు','వెనక్కి'],
-next:['next','आगे','पुढे','அடுத்து','తరువాత'],
-rep:['repeat','again','दोहराओ','दोहराएं','फिर से','पुन्हा','மீண்டும்','మళ్ళీ'],
-lang:['language','change language','भाषा','மொழி','భాష'],
-ok:['confirm','yes','ok','okay','correct','right','haan','हाँ','हां','सही','ठीक','पक्का','बरोबर','हो','ஆம்','சரி','உறுதி','అవును','సరే','నిర్ధారించు'],
-no:['no','nahi','नहीं','नही','नाही','இல்லை','కాదు'],
-edit:['change','edit','बदलो','बदला','மாற்று','మార్చు'],
-gen:['generate','generate letter','बनाओ','लिखो','तयार','உருவாக்கு','తయారు'],
-wa:['whatsapp','व्हाट्सएप','व्हॉट्सॲप','वाट्सएप','வாட்ஸ்அப்','వాట్సాప్'],
+/* ===== voice command matching (normalised, fuzzy, multilingual) ===== */
+const KW={start:['start','begin','शुरू','शुरू करो','सुरू','सुरू करा','தொடங்கு','ஆரம்பி','ప్రారంభించు','మొదలుపెట్టు'],
+back:['back','go back','previous','go previous','पीछे','पीछे जाओ','वापस','वापस जाओ','मागे','मागे जा','मागील','பின்','பின்னால்','முந்தைய','వెనుకకు','వెనక్కి','మునుపటి'],
+next:['next','go next','next step','continue','go on','आगे','आगे बढ़ो','आगे बढ़ें','अगला','पुढे','पुढे जा','அடுத்து','தொடரவும்','తరువాత','కొనసాగించు'],
+rep:['repeat','repeat instructions','say again','say it again','again','once more','दोहराओ','दोहराएं','फिर से बोलो','फिर से','पुन्हा सांगा','पुन्हा','மீண்டும் சொல்','மீண்டும்','మళ్ళీ చెప్పు','మళ్ళీ'],
+lang:['change language','select language','choose language','language','भाषा बदलो','भाषा बदलें','भाषा चुनो','भाषा निवडा','भाषा','மொழி மாற்று','மொழி','భాష మార్చు','భాష ఎంచుకో','భాష'],
+ok:['confirm','yes','yeah','proceed','ok','okay','correct','haan','हाँ','हां','सही','ठीक','ठीक है','पक्का','बरोबर','हो','ஆம்','சரி','உறுதி','అవును','సరే','నిర్ధారించు'],
+no:['no','nope','nahi','नहीं','नही','नाही','இல்லை','కాదు'],
+edit:['change','edit','modify','बदलो','बदला','மாற்று','మార్చు'],
+gen:['generate letter','create letter','make my letter','make letter','write my letter','generate','create','चिट्ठी बनाओ','पत्र बनाओ','चिट्ठी लिखो','पत्र तयार करा','पत्र बनवा','கடிதம் உருவாக்கு','உருவாக்கு','ఉత్తరం తయారు చేయి','తయారు చేయి'],
+wa:['whatsapp','whats app','व्हाट्सएप','व्हॉट्सॲप','वाट्सएप','வாட்ஸ்அப்','వాట్సాప్'],
 pdf:['pdf','download','पीडीएफ','डाउनलोड','பிடிஎஃப்','பதிவிறக்கம்','పీడీఎఫ్','డౌన్‌లోడ్']};
-const KC={pension:['pension','पेंशन','पेन्शन','ஓய்வூதியம்','పెన్షన్'],bill:['bill','electricity','बिल','बिजली','वीज','மின்','బిల్లు','కరెంట్','కరెంటు'],bank:['bank','बैंक','बँक','வங்கி','బ్యాంక్','బ్యాంకు'],police:['police','पुलिस','पोलीस','காவல்','போலீஸ்','పోలీస్'],scheme:['ration','scholarship','राशन','रेशन','छात्रवृत्ति','शिष्यवृत्ती','ரேஷன்','உதவித்தொகை','రేషన్','ఉపకార'],leave:['leave','छुट्टी','रजा','रजेचे','விடுப்பு','సెలవు'],friend:['friend','दोस्त','मित्र','நண்பர்','స్నేహితుడు','మిత్రుడు'],family:['family','परिवार','कुटुंब','குடும்பம்','కుటుంబం','elders']};
-const LN={en:['english','इंग्लिश','अंग्रेजी','अंग्रेज़ी','इंग्रजी','ஆங்கிலம்','ఇంగ్లీష్','ఆంగ్లం'],hi:['hindi','हिंदी','हिन्दी','ஹிந்தி','హిందీ'],mr:['marathi','मराठी','மராத்தி','మరాఠీ'],ta:['tamil','तमिल','तमिळ','தமிழ்','తమిళం'],te:['telugu','तेलुगु','तेलुगू','தெலுங்கு','తెలుగు']};
-const has=(t,l)=>{const w=t.split(/\s+/);return l.some(k=>/[^\x00-\x7f]|\s/.test(k)?t.includes(k):w.includes(k))};
+const KC={pension:['pension','pention','penshan','पेंशन','पेन्शन','ஓய்வூதியம்','పెన్షన్'],
+bill:['bill','electricity','light bill','bijli','current bill','बिल','बिजली','वीज','மின்','மின் கட்டணம்','బిల్లు','కరెంట్','కరెంటు'],
+bank:['bank','बैंक','बँक','வங்கி','బ్యాంక్','బ్యాంకు'],
+police:['police','polis','pulis','thana','fir','पुलिस','पोलीस','காவல்','போலீஸ்','పోలీస్'],
+scheme:['ration','scholarship','rashan','ration card','राशन','रेशन','छात्रवृत्ति','शिष्यवृत्ती','ரேஷன்','உதவித்தொகை','రేషన్','ఉపకార'],
+leave:['leave','chutti','chhutti','selavu','छुट्टी','रजा','रजेचे','விடுப்பு','సెలవు'],
+friend:['friend','dost','mitra','mithra','nanban','दोस्त','मित्र','நண்பர்','స్నేహితుడు','మిత్రుడు'],
+family:['family','parivar','kutumb','kudumbam','kutumbam','elders','परिवार','कुटुंब','குடும்பம்','కుటుంబం']};
+const LN={en:['english','inglish','angrezi','ingraji','इंग्लिश','अंग्रेजी','अंग्रेज़ी','इंग्रजी','ஆங்கிலம்','ఇంగ్లీష్','ఆంగ్లం'],
+hi:['hindi','hindhi','hindee','हिंदी','हिन्दी','ஹிந்தி','இந்தி','హిందీ'],
+mr:['marathi','marati','maratha','marathee','marthi','मराठी','மராத்தி','మరాఠీ','మరాఠి'],
+ta:['tamil','tamizh','thamizh','thamil','tamal','तमिल','तमिळ','தமிழ்','తమిళం','తమిళ్'],
+te:['telugu','telegu','telagu','telgu','tellugu','तेलुगु','तेलुगू','तेलगु','தெலுங்கு','தெலுகு','తెలుగు']};
+const norm=s=>(s||'').toLowerCase().normalize('NFC').replace(/[\u200b-\u200d\u093c]/g,'').replace(/[.,!?;:'"“”‘’()\[\]\-–—।॥|]/g,' ').replace(/\s+/g,' ').trim();
+const ASC=/^[\x00-\x7f]+$/;
+function lev(a,b){const m=[];for(let i=0;i<=a.length;i++)m[i]=[i];for(let j=1;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]}
+function has(t,l){t=norm(t);const w=t.split(' ');return l.some(k=>{k=norm(k);if(!k)return false;
+if(k.includes(' '))return(' '+t+' ').includes(' '+k+' ')||(!ASC.test(k)&&t.includes(k));
+if(ASC.test(k))return w.some(x=>x===k||(k.length>=5&&x.length>=4&&lev(x,k)<=(k.length>=7?2:1)));
+return w.some(x=>x===k||(k.length>=3&&x.startsWith(k)))})}
+const CO=['lang','gen','wa','pdf','back','rep','start','next','ok','no','edit'],QK=['lang','gen','back','rep','start','next'];
+const cmd=x=>CO.find(k=>has(x,KW[k]))||null;
+const pickBy=x=>Object.keys(LN).find(k=>has(x,LN[k]));
+const findCat=x=>TY.find((z,i)=>has(x,KC[z.id].concat(Object.keys(T).map(k=>T[k].cat[i]))));
+function exactCmd(n){n=n.replace(/^(please|ok|okay) /,'').replace(/ please$/,'');for(const k of QK)if(KW[k].map(norm).includes(n))return k;return null}
 /* ===== state ===== */
 let S={lang:null,out:null,ty:null,i:0,a:{},noMic:0,tries:0,step:'lang'},fail=0,sayTok=0,voiceOn=true,rec=null,rt=0,curSt='',V=[];
 const cache={},TT=()=>T[S.lang||'en'];
@@ -120,7 +143,7 @@ function setSt(k){curSt=k;const t=TT(),e=$('#st');if(e){e.className='stt '+k;e.t
 function note(m){const e=$('#nt');if(e)e.textContent=m||''}
 function live(s){const e=$('#live');if(e)e.textContent=s}
 function bar(){const t=TT();$('#bar').innerHTML=`<div id=st class=stt></div><div class=bb><button id=mic onclick="micBtn()" aria-label="${t.mic}">🎤<small>${t.mic}</small></button><button onclick="repeat()" aria-label="${t.rep}">🔁<small>${t.rep}</small></button><button onclick="back()" aria-label="${t.bk}">⬅<small>${t.bk}</small></button><button onclick="togV()" aria-label="${t.vo}">${voiceOn?'🔊':'🔇'}<small>${t.vo} ${voiceOn?t.on:t.off}</small></button><button onclick="langStep()" aria-label="${t.lg}">🌐<small>${t.lg}</small></button></div>`;setSt(curSt)}
-function render(h){stopRec();sayTok++;try{speechSynthesis.cancel()}catch(e){}S.tries=0;app.innerHTML=`<div id=nt class=warn role=status aria-live=polite></div>`+h;bar();window.scrollTo(0,0)}
+function render(h){stopRec();sayTok++;try{speechSynthesis.cancel()}catch(e){}S.tries=0;app.innerHTML=`<div id=nt class=warn role=status aria-live=polite></div><p id=live class=live aria-live=polite></p>`+h;bar();window.scrollTo(0,0)}
 /* ===== text to speech with voice selection ===== */
 function loadV(){try{V=speechSynthesis.getVoices()||[]}catch(e){V=[]}}
 try{loadV();speechSynthesis.addEventListener('voiceschanged',loadV)}catch(e){}
@@ -139,11 +162,11 @@ function sayQ(seq,done,i=0){if(i>=seq.length){done&&done();return}say(seq[i][0],
 function stopRec(){clearTimeout(rt);if(rec){const r=rec;rec=null;r.onend=r.onerror=r.onresult=r.onstart=null;try{r.abort()}catch(e){}}setSt('')}
 function hear(loc,cb){stopRec();const t=TT();if(!SR){note(t.us);return}
 sayTok++;try{speechSynthesis.cancel()}catch(e){}
-const r=new SR();rec=r;r.lang=loc;r.interimResults=true;r.maxAlternatives=3;let fin='',conf=1,ok=0,err='';
+const r=new SR();rec=r;r.lang=loc;r.interimResults=true;r.maxAlternatives=3;let fin='',conf=1,ok=0,err='',alts=[];
 r.onstart=()=>setSt('listen');
-r.onresult=e=>{let s='';for(const x of e.results){s+=x[0].transcript;if(x.isFinal){ok=1;conf=x[0].confidence}}live(s);fin=s};
+r.onresult=e=>{let s='';for(const x of e.results){s+=x[0].transcript;if(x.isFinal){ok=1;conf=x[0].confidence;alts=Array.from(x).map(a=>a.transcript)}}live(s);fin=s};
 r.onerror=e=>{err=e.error};
-r.onend=()=>{if(rec!==r)return;rec=null;clearTimeout(rt);setSt('');if(ok&&fin.trim())return cb(fin.trim(),conf);failRec(err,()=>hear(loc,cb))};
+r.onend=()=>{if(rec!==r)return;rec=null;clearTimeout(rt);setSt('');if(ok&&fin.trim())return cb(fin.trim(),conf,alts);failRec(err,()=>hear(loc,cb))};
 rt=setTimeout(()=>{try{r.stop()}catch(e){}},12000);
 try{r.start()}catch(e){rec=null;note(t.us)}}
 function failRec(err,retry){const t=TT();
@@ -151,10 +174,32 @@ if(err==='not-allowed'||err==='service-not-allowed'||err==='audio-capture'){S.no
 if(err==='language-not-supported'){S.noMic=1;note(t.us);return}
 if(err==='network'){S.noMic=1;note(t.ne);say(t.ne,t.c);return}
 if(S.tries++<2){note(t.e0);say(t.e0,t.c,()=>voiceOn&&retry())}else note(t.e0)}
-function menu(loc,cb){S.hr=()=>hear(loc,(x,c)=>cb(x.toLowerCase(),c));if(voiceOn&&!S.noMic)setTimeout(()=>S.hr&&S.hr(),350)}
-function un(){const t=TT();say(t.un,t.c,()=>{if(voiceOn&&!S.noMic&&S.tries++<2&&S.hr)S.hr()})}
-function nav(x){if(has(x,KW.lang)){langStep();return 1}if(has(x,KW.back)){back();return 1}if(has(x,KW.rep)){repeat();return 1}return 0}
-const pickBy=x=>Object.keys(LN).find(k=>has(x,LN[k]));
+let lastX='',lastT=0;
+const langHr=()=>hear(['en-IN','hi-IN','en-IN'][S.tries%3],onLang);
+function menu(loc,cb){S.hr=()=>hear(loc,(x,c,al)=>cb(x,al));if(voiceOn&&!S.noMic)setTimeout(()=>S.hr&&S.hr(),350)}
+function showHeard(x){live(TT().heard+' '+x)}
+function help(){const t=TT(),s=S.step;
+const ctx=s==='lang'?'English, Hindi, Marathi, Tamil, Telugu':s==='out'?t.ot:s==='type'?t.cat.join(', '):s==='chk'?t.cf:s==='q'?t.q[S.ty.q[S.i]]:s==='share'?t.sh:t.chg;
+note(t.un);say(t.un+' '+ctx,t.c,()=>{if(voiceOn&&!S.noMic&&S.tries++<2&&S.hr)S.hr()})}
+function un(){help()}
+function route(raw,alts){const list=[raw].concat(alts||[]).filter(Boolean),x=norm(raw),st=S.step,now=Date.now();
+showHeard(raw);if(!x||(x===lastX&&now-lastT<1200))return;lastX=x;lastT=now;
+if(st==='lang'||st==='out'){const k=list.map(pickBy).find(Boolean);if(k){st==='lang'?pick(k):setOut(k,1);return}}
+if(st==='type'){const y=list.map(findCat).find(Boolean);if(y){pickType(y.id);return}}
+act(list.map(cmd).find(Boolean),st)}
+function act(c,st){const all=()=>S.ty&&S.ty.q.every(k=>S.a[k]);
+if(!c)return help();
+if(c==='lang'){st==='lang'?guide():langStep();return}
+if(c==='rep'||(c==='start'&&st!=='lang')){repeat();return}
+if(c==='start'){guide();return}
+if(c==='back'){st==='lang'?help():back();return}
+if(st==='lang'){if(c==='next'||c==='ok'){S.lang?pick(S.lang):help();return}return help()}
+if(st==='out'){if(c==='next'||c==='ok'){setOut(S.lang,1);return}return help()}
+if(st==='chk'){if(c==='no'||c==='edit'){qStep();return}if(c==='next'||c==='ok'){acc();return}if(c==='gen'&&all()){letter();return}return help()}
+if(st==='letter'||st==='share'||st==='add'){if(c==='wa'){doWA();return}if(c==='pdf'){pr();return}if(c==='edit'){addStep();return}if(c==='gen'){all()?letter():help();return}if(c==='next'||c==='ok'||c==='no'){shareStep();return}}
+help()}
+const onLang=(x,c,al)=>route(x,al);
+function ansCb(x,c){const k=exactCmd(norm(x));if(k){showHeard(x);act(k,'q');return}chkStep(x,c)}
 /* ===== buttons in the bottom bar ===== */
 function micBtn(){if(rec){stopRec();return}S.noMic=0;S.tries=0;S.hr&&S.hr()}
 function repeat(){stopRec();S.rp&&S.rp()}
@@ -163,28 +208,26 @@ function back(){stopRec();const s=S.step;if(s==='chk')qStep();else if(s==='q'){i
 /* ===== steps ===== */
 function langStep(){S.step='lang';const t=T.en;
 render(`<h1>Awaaz Arzi</h1><p class=sub>Speak. Get a letter written for you.</p><button class="ok" onclick="guide()">🎤 ${t.st}</button><div class=langs>${Object.keys(T).map(k=>`<button onclick="pick('${k}')">${T[k].n}</button>`).join('')}</div><p class=note>Bhojpuri or Hinglish? Choose Hindi.</p>`);
-S.rp=guide;S.hr=()=>hear('en-IN',onLang)}
-function guide(){render(app.innerHTML.replace(/^<div id=nt[^>]*><\/div>/,''));S.step='lang';S.hr=()=>hear('en-IN',onLang);S.rp=guide;
+S.rp=guide;S.hr=()=>langHr()}
+function guide(){stopRec();S.tries=0;S.step='lang';S.hr=()=>langHr();S.rp=guide;
 sayQ([['Welcome to Awaaz Arzi. Please say your language.','en-IN']].concat(Object.keys(T).map(k=>[T[k].n,T[k].c])),()=>{if(voiceOn&&!S.noMic)S.hr()})}
-function onLang(x){x=x.toLowerCase();const k=pickBy(x);k?pick(k):un()}
 function pick(k){S.lang=k;outStep()}
 function outStep(){S.step='out';const t=T[S.lang];
 render(`<h2>${t.ot}</h2><div class=langs>${Object.keys(T).map(k=>`<button onclick="setOut('${k}',1)">${T[k].n}</button>`).join('')}</div>`);
-S.rp=outStep;say(t.ot,t.c,()=>menu(t.c,x=>{const k=pickBy(x);k?setOut(k,1):nav(x)||un()}))}
+S.rp=outStep;say(t.ot,t.c,()=>menu(t.c,route))}
 function setOut(k,first){S.out=k;first?typeStep():letter()}
 function typeStep(){S.step='type';const t=T[S.lang],g=(f,h)=>`<h3>${h}</h3>`+TY.map((x,i)=>x.g===f?`<button onclick="pickType('${x.id}')">${t.cat[i]}<br><small>${x.l}</small></button>`:'').join('');
 render(`<h2>${t.pt}</h2>${g('f',t.fg)}${g('p',t.pg)}`);
-S.rp=typeStep;say(t.pt+' '+t.cat.join(', '),t.c,()=>menu(t.c,x=>{const y=TY.find((z,i)=>has(x,KC[z.id].concat(Object.keys(T).map(k=>T[k].cat[i].toLowerCase()))));y?pickType(y.id):nav(x)||un()}))}
+S.rp=typeStep;say(t.pt+' '+t.cat.join(', '),t.c,()=>menu(t.c,route))}
 function pickType(id){S.ty=TY.find(x=>x.id===id);S.i=0;S.a={};qStep()}
 function qStep(){S.step='q';const t=T[S.lang],p=t.q[S.ty.q[S.i]];
-render(`<p class=step>${S.i+1} / ${S.ty.q.length}</p><h2>${p}</h2><button id=bigmic class=mic aria-label="${t.mic}" onclick="micBtn()">🎤</button><p id=live class=live></p><div id=res></div><details><summary>${t.typ}</summary><input id=ty><button class=sec onclick="typed()">OK</button></details>`);
-const onAns=(x,c)=>{const y=x.toLowerCase();if(y.split(/\s+/).length<=3&&(has(y,KW.lang)||has(y,KW.back)||has(y,KW.rep))){nav(y);return}chkStep(x,c)};
-S.rp=qStep;S.hr=()=>hear(t.c,onAns);say(p,t.c,()=>{if(voiceOn&&!S.noMic)setTimeout(()=>S.hr(),350)})}
+render(`<p class=step>${S.i+1} / ${S.ty.q.length}</p><h2>${p}</h2><button id=bigmic class=mic aria-label="${t.mic}" onclick="micBtn()">🎤</button><div id=res></div><details><summary>${t.typ}</summary><input id=ty><button class=sec onclick="typed()">OK</button></details>`);
+S.rp=qStep;S.hr=()=>hear(t.c,ansCb);say(p,t.c,()=>{if(voiceOn&&!S.noMic)setTimeout(()=>S.hr(),350)})}
 function typed(){const v=$('#ty').value.trim();if(v)chkStep(v,1)}
 function chkStep(x,c){S.step='chk';const t=T[S.lang];
 render(`<p class=step>${S.i+1} / ${S.ty.q.length}</p><div class=card>${c<.75?`<p class=warn>${t.sure}</p>`:''}<p>${t.heard}</p><b>${esc(x)}</b><div class=row><button class=ok onclick="acc()">${t.yes}</button><button class=sec onclick="qStep()">${t.no}</button></div></div>`);
 S.pend=x;S.rp=()=>chkStep(x,c);
-say(t.heard+' '+x+'. '+t.cf,t.c,()=>menu(t.c,y=>{if(has(y,KW.no))qStep();else if(has(y,KW.ok)||has(y,KW.next))acc();else if(has(y,KW.gen)&&S.ty.q.every(k=>S.a[k]))letter();else nav(y)||un()}))}
+say(t.heard+' '+x+'. '+t.cf,t.c,()=>menu(t.c,route))}
 function acc(){S.a[S.ty.q[S.i++]]=S.pend;S.i<S.ty.q.length?qStep():letter()}
 /* ===== translation (free public services, needs internet) ===== */
 async function g1(t,f,o){const r=await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${f}&tl=${o}&dt=t&q=${encodeURIComponent(t)}`);const d=await r.json();return d[0].map(x=>x[0]).join('')}
@@ -200,14 +243,12 @@ show(txt)}
 function show(txt){S.step='letter';const t=T[S.lang];
 render(`<h2>${t.ll}</h2>${fail?`<p class=warn>${t.ne}</p>`:''}<div class="langs sm">${Object.keys(T).map(k=>`<button class="${k===S.out?'cur':''}" onclick="setOut('${k}')">${T[k].n}</button>`).join('')}</div><textarea id=L rows=16>${esc(txt)}</textarea><p class=note>${t.chk}</p><div class=row><button class=sec onclick="readOut()">🔊 ${t.rd}</button><button class=sec onclick="addStep()">🎤 ${t.add}</button></div><button class=ok onclick="shareStep()">${t.ok}</button><div class=row><a class="btn wa" href="#" onclick="doWA();return false">${t.wa}</a><button class=sec onclick="pr()">${t.pdf}</button></div><button class=link onclick="typeStep()">${t.oth}</button><button class=link onclick="langStep()">${t.again}</button>`);
 S.rp=()=>show($('#L').value);
-readOut(()=>say(t.chg,t.c,()=>menu(t.c,onChg)))}
+readOut(()=>say(t.chg,t.c,()=>menu(t.c,route)))}
 function readOut(next){say($('#L').value,T[S.out].c,next)}
-function onChg(x){if(has(x,KW.wa))doWA();else if(has(x,KW.pdf))pr();else if(has(x,KW.edit))addStep();else if(has(x,KW.gen))letter();else if(has(x,KW.ok)||has(x,KW.no)||has(x,KW.next))shareStep();else nav(x)||un()}
 function addStep(){S.step='add';const t=T[S.lang];S.rp=addStep;
-S.hr=()=>hear(t.c,async x=>{$('#L').value+='\n'+await tr(x,S.lang,S.out);say(t.chg,t.c,()=>menu(t.c,onChg))});
+S.hr=()=>hear(t.c,async x=>{$('#L').value+='\n'+await tr(x,S.lang,S.out);say(t.chg,t.c,()=>menu(t.c,route))});
 say(t.ad,t.c,()=>{if(voiceOn&&!S.noMic)setTimeout(()=>S.hr(),350)})}
-function shareStep(){S.step='share';const t=T[S.lang];S.rp=shareStep;
-say(t.sh,t.c,()=>menu(t.c,x=>{if(has(x,KW.wa))doWA();else if(has(x,KW.pdf))pr();else if(has(x,KW.edit))addStep();else nav(x)||un()}))}
+function shareStep(){S.step='share';const t=T[S.lang];S.rp=shareStep;say(t.sh,t.c,()=>menu(t.c,route))}
 function doWA(){const w=window.open('https://wa.me/?text='+encodeURIComponent($('#L').value),'_blank');if(!w)note(TT().bl)}
 function pr(){$('#P').textContent=$('#L').value;print()}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
