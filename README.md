@@ -25,13 +25,14 @@ Hindi, Marathi, Tamil, English. Bhojpuri and Hinglish users can choose Hindi.
 - Clear messages for noise, silence, blocked microphone and network errors.
 - "Type instead" is always available.
 
+## Run with Docker (one command)
+```
+docker compose up --build
+```
+Then open http://localhost:8080 in Chrome. No keys or setup needed. Without compose: `docker build -t awaaz-arzi . && docker run -p 8080:80 awaaz-arzi`.
+
 ## Run it
 No install, no API keys, no secrets. Open `index.html` in Chrome (Android or desktop), or host it free on GitHub Pages. Use https so the microphone works.
 
 ## Tech
 Single HTML file. Browser Web Speech API for speech-to-text, browser speechSynthesis for read-back, template-based letter generation (pension, electricity bill, bank complaint).
-
-## Known limits (prototype)
-- Speech accuracy depends on the phone's Google speech service and the dialect.
-- Letters are generated from templates in Hindi or English. The spoken problem is placed in the letter as heard. A production version would use an LLM to translate and polish it.
-- Marathi and Tamil read-back voices depend on the voices installed on the phone.
